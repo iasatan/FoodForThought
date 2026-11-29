@@ -120,8 +120,80 @@ function render(meal) {
       <h2>${meal.name}</h2>
       ${ingredientsHtml}
     </div>
-    ${dislikeBtnHtml}`;
+    ${dislikeBtnHtml}${learningHtml(meal)}`;
 }
+
+function learningHtml(meal) {
+  if (!Learning.enabled()) return '';
+  const rec = Learning.find(meal, activeType);
+  const status = rec
+    ? `<p class="learning-status">Rögzítve: ${rec.made ? 'elkészült ✅' : 'nem készült – ' + REASONS[rec.reason]}</p>`
+    : '';
+  const options = Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  return `<div class="learning-box">
+    <strong>Elkészítettük ezt az ételt?</strong>
+    ${status}
+    <div class="learning-actions">
+      <button type="button" onclick="answerMade(${meal.id}, true)">Igen</button>
+      <select id="not-made-reason">${options}</select>
+      <button type="button" onclick="answerMade(${meal.id}, false)">Nem</button>
+    </div>
+  </div>`;
+}
+
+function mealById(id) {
+  return getDataset().find(m => m.id === id);
+}
+
+window.answerMade = function(id, made) {
+  const meal = mealById(id);
+  if (!meal) return;
+  const reason = made ? null : document.getElementById('not-made-reason').value;
+  Learning.record(meal, activeType, made, reason);
+  render(meal);
+};
+
+window.recommendFood = function() {
+  const pool = getFilteredDataset().filter(m => !disliked.has(m.id));
+  const box = document.getElementById('recommendations');
+  if (!pool.length) { box.innerHTML = ''; return; }
+  const top = Learning.recommend(pool, activeType, 3);
+  box.innerHTML = '<h3>Ajánlott ételek</h3>' + top.map(({ meal, score }) =>
+    `<button type="button" class="rec-item" onclick="showMeal(${meal.id})">
+      <span>${meal.name}</span><small>${Math.round(score * 100)}%</small></button>`).join('');
+};
+
+window.showMeal = function(id) {
+  const meal = mealById(id);
+  if (meal) render(meal);
+};
+
+window.clearLearning = function() {
+  if (confirm('Biztosan törlöd az összes tanulási adatot?')) Learning.clear();
+  render(loadMealForType());
+};
+
+function updateLearningUI() {
+  const on = Learning.enabled();
+  document.getElementById('learning-mode').checked = on;
+  document.getElementById('learning-tools').hidden = !on;
+  if (!on) document.getElementById('recommendations').innerHTML = '';
+}
+
+document.getElementById('learning-mode').addEventListener('change', e => {
+  Learning.setEnabled(e.target.checked);
+  updateLearningUI();
+  render(loadMealForType());
+});
+
+document.getElementById('learning-import').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { alert(Learning.importJson(await file.text()) + ' rekord importálva'); }
+  catch (err) { alert('Import hiba: ' + err.message); }
+  e.target.value = '';
+  render(loadMealForType());
+});
 
 function updateToggleUI() {
   document.getElementById('btn-lunch').classList.toggle('active', activeType === 'lunch');
@@ -191,5 +263,6 @@ document.getElementById('include-any-ingredients').addEventListener('input', upd
 document.getElementById('exclude-ingredient').addEventListener('input', updateIngredientFilters);
 
 updateToggleUI();
+updateLearningUI();
 updateDayNav();
 render(loadMealForType());
