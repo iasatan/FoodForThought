@@ -13,7 +13,7 @@ const REASONS = {
 };
 
 const Learning = {
-  enabled() { return localStorage.getItem(LEARN_MODE_KEY) === '1'; },
+  enabled() { return localStorage.getItem(LEARN_MODE_KEY) !== '0'; },
   setEnabled(on) { localStorage.setItem(LEARN_MODE_KEY, on ? '1' : '0'); },
 
   load() {
