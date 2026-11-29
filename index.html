@@ -48,10 +48,22 @@
     <button class="day-nav-btn" id="btn-next" onclick="stepDay(1)">&#8250;</button>
   </div>
   <div id="app"></div>
+  <section class="learning-panel">
+    <label class="learning-toggle"><input type="checkbox" id="learning-mode" /> 🧠 Tanuló mód</label>
+    <div id="learning-tools" hidden>
+      <button type="button" onclick="recommendFood()">✨ Ajánlj ételt</button>
+      <button type="button" onclick="Learning.download('json')">Export JSON</button>
+      <button type="button" onclick="Learning.download('csv')">Export CSV</button>
+      <label class="import-btn">Import<input type="file" id="learning-import" accept=".json" hidden /></label>
+      <button type="button" onclick="clearLearning()">Törlés</button>
+    </div>
+    <div id="recommendations"></div>
+  </section>
 </main>
 
 <script src="foods-data.js"></script>
 <script src="breakfast-data.js"></script>
+<script src="learning.js"></script>
 <script src="index.js"></script>
 </body>
 </html>
