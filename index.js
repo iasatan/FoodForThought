@@ -129,7 +129,7 @@ function learningHtml(meal) {
   const status = rec
     ? `<p class="learning-status">Rögzítve: ${rec.made ? 'elkészült ✅' : 'nem készült – ' + REASONS[rec.reason]}</p>`
     : '';
-  const options = Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const options = reasonOptions();
   return `<div class="learning-box">
     <strong>Elkészítettük ezt az ételt?</strong>
     ${status}
@@ -237,11 +237,40 @@ window.stepDay = function(delta) {
   render(loadMealForType());
 };
 
+function reasonOptions() {
+  return Object.entries(REASONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+}
+
 window.dislikeCurrent = function(id) {
+  const meal = mealById(id);
+  if (Learning.enabled() && meal) {
+    const box = document.querySelector('.dislike-btn');
+    box.outerHTML = `<div class="learning-box">
+      <strong>Miért nem ezt kéred?</strong>
+      <div class="learning-actions">
+        <select id="dislike-reason">${reasonOptions()}</select>
+        <button type="button" onclick="confirmDislike(${id}, true)">Mentés</button>
+        <button type="button" onclick="confirmDislike(${id}, false)">Kihagyom</button>
+      </div>
+    </div>`;
+    return;
+  }
+  applyDislike(id);
+};
+
+window.confirmDislike = function(id, save) {
+  const meal = mealById(id);
+  if (save && meal) {
+    Learning.record(meal, activeType, false, document.getElementById('dislike-reason').value);
+  }
+  applyDislike(id);
+};
+
+function applyDislike(id) {
   disliked.add(id);
   saveDisliked();
   render(pickRandom());
-};
+}
 
 window.resetDisliked = function() {
   disliked.clear();
