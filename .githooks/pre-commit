@@ -5,3 +5,7 @@ v=$(sed -n "s/.*'\([0-9]*\.[0-9]*\)\.\([0-9]*\)'.*/\1 \2/p" $f)
 base=${v% *}; patch=${v#* }
 echo "const APP_VERSION = '$base.$((patch + 1))';" > $f
 git add $f
+# Cache-bust local scripts/styles so browsers load the new version.
+ver=$(sed -n "s/.*'\(.*\)'.*/\1/p" $f)
+sed -i -E "s/((learning|index|version|foods-data|breakfast-data)\.js|index\.css)(\?v=[0-9.]*)?\"/\1?v=$ver\"/" index.html
+git add index.html
