@@ -155,8 +155,14 @@ window.answerMade = function(id, made) {
   const unwanted = made ? [] : checkedUnwanted();
   if (reason === 'unwanted' && !unwanted.length) return;
   Learning.record(meal, activeType, made, reason, unwanted);
-  render(meal);
+  render(made ? meal : recommendAlternative(meal) || meal);
 };
+
+function recommendAlternative(meal) {
+  const pool = getFilteredDataset().filter(m => m.id !== meal.id && !disliked.has(m.id));
+  if (!pool.length) return null;
+  return Learning.recommend(pool, activeType, 1)[0].meal;
+}
 
 window.showReasonForm = function(id) {
   const actions = document.querySelector('.learning-actions');
