@@ -152,7 +152,9 @@ window.answerMade = function(id, made) {
   if (!meal) return;
   const reason = made ? null : document.getElementById('not-made-reason').value;
   if (!made && !reason) return;
-  Learning.record(meal, activeType, made, reason);
+  const unwanted = made ? [] : checkedUnwanted();
+  if (reason === 'unwanted' && !unwanted.length) return;
+  Learning.record(meal, activeType, made, reason, unwanted);
   render(meal);
 };
 
@@ -167,14 +169,32 @@ window.showReasonForm = function(id) {
         ${reasonOptions()}
       </select>
     </label>
+    <div id="unwanted-box" hidden>${unwantedHtml(mealById(id))}</div>
     <div class="reason-buttons">
       <button type="button" class="made-btn" id="save-reason" disabled onclick="answerMade(${id}, false)">Mentés</button>
       <button type="button" class="not-made-btn" onclick="cancelReason(${id})">Vissza</button>
     </div>`;
   document.getElementById('not-made-reason').addEventListener('change', event => {
-    document.getElementById('save-reason').disabled = !event.target.value;
+    updateReasonUI('not-made-reason', 'save-reason');
   });
+  document.getElementById('unwanted-box').addEventListener('change', () => updateReasonUI('not-made-reason', 'save-reason'));
 };
+
+function unwantedHtml(meal) {
+  const items = (meal && meal.ingredients) || [];
+  return `<p class="learning-status">Melyik összetevőt nem kívántad?</p>` + items.map((i, n) =>
+    `<label class="unwanted-item"><input type="checkbox" class="unwanted-cb" value="${String(i).replace(/"/g, '&quot;')}" /> ${i}</label>`).join('');
+}
+
+function checkedUnwanted() {
+  return [...document.querySelectorAll('.unwanted-cb:checked')].map(c => c.value);
+}
+
+function updateReasonUI(selectId, btnId) {
+  const reason = document.getElementById(selectId).value;
+  document.getElementById('unwanted-box').hidden = reason !== 'unwanted';
+  document.getElementById(btnId).disabled = !reason || (reason === 'unwanted' && !checkedUnwanted().length);
+}
 
 window.cancelReason = function(id) {
   const meal = mealById(id);
@@ -276,7 +296,8 @@ window.dislikeCurrent = function(id) {
     box.outerHTML = `<div class="learning-box">
       <strong>Miért nem ezt kéred?</strong>
       <div class="learning-actions">
-        <select id="dislike-reason">${reasonOptions()}</select>
+        <select id="dislike-reason" onchange="document.getElementById('unwanted-box').hidden = this.value !== 'unwanted'">${reasonOptions()}</select>
+        <div id="unwanted-box" hidden>${unwantedHtml(meal)}</div>
         <button type="button" onclick="confirmDislike(${id}, true)">Mentés</button>
         <button type="button" onclick="confirmDislike(${id}, false)">Kihagyom</button>
       </div>
@@ -289,7 +310,10 @@ window.dislikeCurrent = function(id) {
 window.confirmDislike = function(id, save) {
   const meal = mealById(id);
   if (save && meal) {
-    Learning.record(meal, activeType, false, document.getElementById('dislike-reason').value);
+    const reason = document.getElementById('dislike-reason').value;
+    const unwanted = checkedUnwanted();
+    if (reason === 'unwanted' && !unwanted.length) return;
+    Learning.record(meal, activeType, false, reason, unwanted);
   }
   applyDislike(id);
 };

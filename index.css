@@ -264,3 +264,5 @@ main {
 @media (hover: none) {
   .dislike-btn:hover { border: 0; color: #666; }
 }
+#unwanted-box { width: 100%; }
+.unwanted-item { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 0.95rem; }

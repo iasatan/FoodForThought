@@ -7,6 +7,7 @@ const REASONS = {
   taste: 'Nem kívántuk / nem ízlik',
   time: 'Nem volt időnk',
   effort: 'Túl bonyolult / sok munka',
+  unwanted: 'Nem kívántam valamelyik összetevőt',
   ingredients: 'Hiányzott hozzávaló',
   cost: 'Túl drága',
   other: 'Egyéb'
@@ -23,13 +24,14 @@ const Learning = {
   save(records) { localStorage.setItem(LEARN_KEY, JSON.stringify(records)); },
 
   // One record per meal/date/type; re-answering replaces the old one.
-  record(meal, type, made, reason) {
+  record(meal, type, made, reason, unwanted = []) {
     const date = meal.date;
     const records = this.load().filter(r => !(r.mealId === meal.id && r.type === type && r.date === date));
     records.push({
       mealId: meal.id, type, date, name: meal.name,
       ingredients: meal.ingredients || [],
       made, reason: made ? null : reason,
+      unwanted: !made && reason === 'unwanted' ? unwanted : [],
       answeredAt: new Date().toISOString()
     });
     this.save(records);
@@ -47,8 +49,8 @@ const Learning = {
 
   exportCsv() {
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['mealId', 'type', 'date', 'name', 'made', 'reason', 'answeredAt']];
-    this.load().forEach(r => rows.push([r.mealId, r.type, r.date, r.name, r.made, r.reason, r.answeredAt]));
+    const rows = [['mealId', 'type', 'date', 'name', 'made', 'reason', 'unwanted', 'answeredAt']];
+    this.load().forEach(r => rows.push([r.mealId, r.type, r.date, r.name, r.made, r.reason, (r.unwanted || []).join('; '), r.answeredAt]));
     return rows.map(row => row.map(esc).join(',')).join('\n');
   },
 
@@ -94,8 +96,8 @@ const Learning = {
     const lastMade = new Map();
     const tried = new Set();
     let timeEffort = 0, cost = 0;
-    const bump = (r, delta) => {
-      (r.ingredients || []).forEach(i => {
+    const bump = (r, delta, list = r.ingredients) => {
+      (list || []).forEach(i => {
         const k = this.ingredientKey(i);
         if (!k) return;
         const e = ing.get(k) || { sum: 0, n: 0 };
@@ -112,6 +114,7 @@ const Learning = {
         return;
       }
       if (r.reason === 'taste') bump(r, -1);
+      else if (r.reason === 'unwanted') bump(r, -1, r.unwanted && r.unwanted.length ? r.unwanted : r.ingredients);
       else if (r.reason === 'ingredients') bump(r, -0.3);
       else if (r.reason === 'time' || r.reason === 'effort') timeEffort++;
       else if (r.reason === 'cost') cost++;
