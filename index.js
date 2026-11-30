@@ -107,10 +107,12 @@ function render(meal) {
   const dislikeBtnHtml = dayOffset === 0 ? `
     <button class="dislike-btn" onclick="dislikeCurrent(${meal.id})">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/>
-        <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>
+        <path d="M20 7v5h-5"/>
+        <path d="M4 17v-5h5"/>
+        <path d="M5.64 9A8 8 0 0 1 19 7l1 5"/>
+        <path d="M18.36 15A8 8 0 0 1 5 17l-1-5"/>
       </svg>
-      Nem kérem, mást kérek
+      Másik ételt kérek
     </button>` : '';
 
   app.innerHTML = `
@@ -120,7 +122,9 @@ function render(meal) {
       <h2>${meal.name}</h2>
       ${ingredientsHtml}
     </div>
-    ${dislikeBtnHtml}${learningHtml(meal)}`;
+    <section class="meal-actions" aria-label="Visszajelzés az ételről">
+      ${dislikeBtnHtml}${learningHtml(meal)}
+    </section>`;
 }
 
 function learningHtml(meal) {
@@ -129,14 +133,12 @@ function learningHtml(meal) {
   const status = rec
     ? `<p class="learning-status">Rögzítve: ${rec.made ? 'elkészült ✅' : 'nem készült – ' + REASONS[rec.reason]}</p>`
     : '';
-  const options = reasonOptions();
   return `<div class="learning-box">
-    <strong>Elkészítettük ezt az ételt?</strong>
+    <strong>Elkészült ez az étel?</strong>
     ${status}
     <div class="learning-actions">
-      <button type="button" onclick="answerMade(${meal.id}, true)">Igen</button>
-      <select id="not-made-reason">${options}</select>
-      <button type="button" onclick="answerMade(${meal.id}, false)">Nem</button>
+      <button type="button" class="made-btn" onclick="answerMade(${meal.id}, true)">Elkészült</button>
+      <button type="button" class="not-made-btn" onclick="showReasonForm(${meal.id})">Nem készült el</button>
     </div>
   </div>`;
 }
@@ -149,8 +151,34 @@ window.answerMade = function(id, made) {
   const meal = mealById(id);
   if (!meal) return;
   const reason = made ? null : document.getElementById('not-made-reason').value;
+  if (!made && !reason) return;
   Learning.record(meal, activeType, made, reason);
   render(meal);
+};
+
+window.showReasonForm = function(id) {
+  const actions = document.querySelector('.learning-actions');
+  if (!actions) return;
+  actions.innerHTML = `
+    <label class="reason-field">
+      <span>Miért nem készült el?</span>
+      <select id="not-made-reason">
+        <option value="" selected disabled>Válassz okot</option>
+        ${reasonOptions()}
+      </select>
+    </label>
+    <div class="reason-buttons">
+      <button type="button" class="made-btn" id="save-reason" disabled onclick="answerMade(${id}, false)">Mentés</button>
+      <button type="button" class="not-made-btn" onclick="cancelReason(${id})">Vissza</button>
+    </div>`;
+  document.getElementById('not-made-reason').addEventListener('change', event => {
+    document.getElementById('save-reason').disabled = !event.target.value;
+  });
+};
+
+window.cancelReason = function(id) {
+  const meal = mealById(id);
+  if (meal) render(meal);
 };
 
 window.recommendFood = function() {
