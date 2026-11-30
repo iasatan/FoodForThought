@@ -60,10 +60,13 @@
     <div id="recommendations"></div>
   </section>
 </main>
+<footer class="app-footer">v<span id="app-version"></span></footer>
 
+<script src="version.js"></script>
 <script src="foods-data.js"></script>
 <script src="breakfast-data.js"></script>
 <script src="learning.js"></script>
 <script src="index.js"></script>
+<script>document.getElementById('app-version').textContent = APP_VERSION;</script>
 </body>
 </html>

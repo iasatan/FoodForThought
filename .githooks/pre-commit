@@ -1,0 +1,7 @@
+#!/bin/sh
+# Bumps the patch number in version.js on every commit.
+f=version.js
+v=$(sed -n "s/.*'\([0-9]*\.[0-9]*\)\.\([0-9]*\)'.*/\1 \2/p" $f)
+base=${v% *}; patch=${v#* }
+echo "const APP_VERSION = '$base.$((patch + 1))';" > $f
+git add $f
