@@ -31,7 +31,7 @@ const Learning = {
       mealId: meal.id, type, date, name: meal.name,
       ingredients: meal.ingredients || [],
       made, reason: made ? null : reason,
-      unwanted: !made && reason === 'unwanted' ? unwanted : [],
+      unwanted: !made && (reason === 'unwanted' || reason === 'ingredients') ? unwanted : [],
       answeredAt: new Date().toISOString()
     });
     this.save(records);
