@@ -191,14 +191,27 @@ function needsIngredients(reason) {
   return reason === 'unwanted' || reason === 'ingredients';
 }
 
+function ingredientName(item) {
+  return String(item)
+    .replace(/\(.*?\)/g, '')
+    .replace(/^[\d\s.,/½¼¾-]+/, '')
+    .replace(/^(g|dkg|kg|ml|cl|dl|l|db|ek|tk|kk|csipet|gerezd|szelet|csomag|doboz|marék|szál|fej|csokor|kis|nagy|közepes)\.?\s+/i, '')
+    .trim();
+}
+
 function addToExclude(items) {
-  if (!items.length) return;
   const input = document.getElementById('exclude-ingredient');
-  const existing = ingredientTerms(input.value).map(normalizeText);
-  const added = items.filter(i => !existing.includes(normalizeText(i)));
-  if (!added.length) return;
-  input.value = [...ingredientTerms(input.value), ...added].join(', ');
+  const terms = ingredientTerms(input.value);
+  const known = terms.map(normalizeText);
+  items.map(ingredientName).filter(Boolean).forEach(name => {
+    if (!known.includes(normalizeText(name))) {
+      known.push(normalizeText(name));
+      terms.push(name);
+    }
+  });
+  input.value = terms.join(', ');
   excludeIngredient = input.value.trim();
+  updateDayNav();
 }
 
 function unwantedHtml(meal) {
