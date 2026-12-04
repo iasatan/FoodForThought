@@ -153,8 +153,9 @@ window.answerMade = function(id, made) {
   const reason = made ? null : document.getElementById('not-made-reason').value;
   if (!made && !reason) return;
   const unwanted = made ? [] : checkedUnwanted();
-  if (reason === 'unwanted' && !unwanted.length) return;
+  if (needsIngredients(reason) && !unwanted.length) return;
   Learning.record(meal, activeType, made, reason, unwanted);
+  if (!made && needsIngredients(reason)) addToExclude(unwanted);
   render(made ? meal : recommendAlternative(meal) || meal);
 };
 
@@ -186,9 +187,23 @@ window.showReasonForm = function(id) {
   document.getElementById('unwanted-box').addEventListener('change', () => updateReasonUI('not-made-reason', 'save-reason'));
 };
 
+function needsIngredients(reason) {
+  return reason === 'unwanted' || reason === 'ingredients';
+}
+
+function addToExclude(items) {
+  if (!items.length) return;
+  const input = document.getElementById('exclude-ingredient');
+  const existing = ingredientTerms(input.value).map(normalizeText);
+  const added = items.filter(i => !existing.includes(normalizeText(i)));
+  if (!added.length) return;
+  input.value = [...ingredientTerms(input.value), ...added].join(', ');
+  excludeIngredient = input.value.trim();
+}
+
 function unwantedHtml(meal) {
   const items = (meal && meal.ingredients) || [];
-  return `<p class="learning-status">Melyik összetevőt nem kívántad?</p>` + items.map((i, n) =>
+  return `<p class="learning-status" id="unwanted-prompt">Melyik összetevőt nem kívántad / melyik hiányzott?</p>` + items.map((i, n) =>
     `<label class="unwanted-item"><input type="checkbox" class="unwanted-cb" value="${String(i).replace(/"/g, '&quot;')}" /> ${i}</label>`).join('');
 }
 
@@ -198,8 +213,9 @@ function checkedUnwanted() {
 
 function updateReasonUI(selectId, btnId) {
   const reason = document.getElementById(selectId).value;
-  document.getElementById('unwanted-box').hidden = reason !== 'unwanted';
-  document.getElementById(btnId).disabled = !reason || (reason === 'unwanted' && !checkedUnwanted().length);
+  document.getElementById('unwanted-box').hidden = !needsIngredients(reason);
+  document.getElementById('unwanted-prompt').textContent = reason === 'ingredients' ? 'Melyik hozzávaló hiányzott?' : 'Melyik összetevőt nem kívántad?';
+  document.getElementById(btnId).disabled = !reason || (needsIngredients(reason) && !checkedUnwanted().length);
 }
 
 window.cancelReason = function(id) {
@@ -302,7 +318,7 @@ window.dislikeCurrent = function(id) {
     box.outerHTML = `<div class="learning-box">
       <strong>Miért nem ezt kéred?</strong>
       <div class="learning-actions">
-        <select id="dislike-reason" onchange="document.getElementById('unwanted-box').hidden = this.value !== 'unwanted'">${reasonOptions()}</select>
+        <select id="dislike-reason" onchange="document.getElementById('unwanted-box').hidden = !needsIngredients(this.value)">${reasonOptions()}</select>
         <div id="unwanted-box" hidden>${unwantedHtml(meal)}</div>
         <button type="button" onclick="confirmDislike(${id}, true)">Mentés</button>
         <button type="button" onclick="confirmDislike(${id}, false)">Kihagyom</button>
@@ -318,8 +334,9 @@ window.confirmDislike = function(id, save) {
   if (save && meal) {
     const reason = document.getElementById('dislike-reason').value;
     const unwanted = checkedUnwanted();
-    if (reason === 'unwanted' && !unwanted.length) return;
+    if (needsIngredients(reason) && !unwanted.length) return;
     Learning.record(meal, activeType, false, reason, unwanted);
+    if (needsIngredients(reason)) addToExclude(unwanted);
   }
   applyDislike(id);
 };
